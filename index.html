@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private Text Chat</title>
+</head>
+<body>
+
+<pre id="chat">
+====================================
+PRIVATE CHAT
+STATUS: CONNECTING...
+====================================
+
+</pre>
+
+<hr>
+
+Name:
+<input id="name" value="User">
+
+Message:
+<input id="msg" autocomplete="off">
+
+<button onclick="sendMessage()">Send</button>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ใส่ Config ของคุณ */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "XXXX",
+  appId: "XXXX"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const ROOM_ID = "private-room";
+
+const chat = document.getElementById("chat");
+
+const q = query(
+  collection(db, "rooms", ROOM_ID, "messages"),
+  orderBy("time")
+);
+
+onSnapshot(q, (snapshot) => {
+
+  let output = `
+====================================
+PRIVATE CHAT
+STATUS: CONNECTED
+====================================
+
+`;
+
+  snapshot.forEach((doc) => {
+    const m = doc.data();
+
+    const t = new Date(m.time)
+      .toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+
+    output += `[${t}] ${m.name}\n`;
+    output += `${m.text}\n\n`;
+  });
+
+  chat.textContent = output;
+
+  window.scrollTo(
+    0,
+    document.body.scrollHeight
+  );
+});
+
+window.sendMessage = async function () {
+
+  const name =
+    document.getElementById("name").value.trim();
+
+  const text =
+    document.getElementById("msg").value.trim();
+
+  if (!text) return;
+
+  await addDoc(
+    collection(db, "rooms", ROOM_ID, "messages"),
+    {
+      name,
+      text,
+      time: Date.now()
+    }
+  );
+
+  document.getElementById("msg").value = "";
+};
+
+document
+.getElementById("msg")
+.addEventListener("keydown", e => {
+  if (e.key === "Enter")
+    sendMessage();
+});
+
+</script>
+
+</body>
+</html>
